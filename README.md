@@ -2,6 +2,8 @@
 
 Next.js App Router + React + TypeScript 기반의 캡슐 체험 프로토타입입니다.
 
+개발 맥락(주차 자동 등록 정책, 배포 방식, 외부 시스템 연동)은 [docs/PROJECT_CONTEXT.md](docs/PROJECT_CONTEXT.md)에 정리돼 있습니다. 작업 전에 먼저 읽어 주세요.
+
 ## 실행
 
 Node.js 20.9 이상에서 프로젝트 폴더를 열고 실행합니다.
