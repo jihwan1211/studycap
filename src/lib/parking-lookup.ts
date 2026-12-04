@@ -12,7 +12,7 @@ export interface PickkoApi {
 export type LookupFailureCode = "INVALID_PHONE" | "NOT_FOUND" | "MULTIPLE" | "NO_USAGE_TODAY" | "IN_USE" | "TOO_LATE";
 
 export type LookupResult =
-  | {ok: true; usedSeconds: number; registerMinutes: number; startTime: string; endTime: string}
+  | {ok: true; usedSeconds: number; registerMinutes: number; startTime: string; endTime: string; memberNo: number; segmentStart: string}
   | {ok: false; code: LookupFailureCode};
 
 const MAX_EXACT_MATCHES = 5;
@@ -41,15 +41,15 @@ export async function lookupParking(api: PickkoApi, rawPhone: string): Promise<L
   if (candidates.length === 0) return {ok: false, code: "NOT_FOUND"};
   if (candidates.length > MAX_EXACT_MATCHES) return {ok: false, code: "MULTIPLE"};
 
-  const views = await Promise.all(candidates.map(member => api.getMemberView(member.mbNo)));
-  const withUsage = views.flatMap(view => {
+  const views = await Promise.all(candidates.map(async member => ({member, view: await api.getMemberView(member.mbNo)})));
+  const withUsage = views.flatMap(({member, view}) => {
     const segment = latestTodaySegment(view);
-    return segment === null ? [] : [{segment, now: view.now}];
+    return segment === null ? [] : [{segment, now: view.now, memberNo: member.mbNo}];
   });
   if (withUsage.length === 0) return {ok: false, code: "NO_USAGE_TODAY"};
   if (withUsage.length > 1) return {ok: false, code: "MULTIPLE"};
 
-  const {segment, now} = withUsage[0];
+  const {segment, now, memberNo} = withUsage[0];
   if (!segment.tmEnd) return {ok: false, code: "IN_USE"};
   if (now - kstToEpochSec(segment.tmEnd) > REQUEST_WINDOW_MINUTES * 60) return {ok: false, code: "TOO_LATE"};
   return {
@@ -58,5 +58,7 @@ export async function lookupParking(api: PickkoApi, rawPhone: string): Promise<L
     registerMinutes: toRegisterMinutes(segment.tmTime),
     startTime: segment.tmStart.slice(11, 16),
     endTime: segment.tmEnd.slice(11, 16),
+    memberNo,
+    segmentStart: segment.tmStart,
   };
 }

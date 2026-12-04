@@ -48,7 +48,7 @@ const PHONE = "010-1111-2222";
 {
   const api = fakeApi({1: {phone: "010-1111-2222", times: [seg("2026-11-24 11:27:00", "2026-11-24 12:50:10", min(1, 23, 10))]}});
   assert.deepEqual(await lookupParking(api, "01011112222"), {
-    ok: true, usedSeconds: min(1, 23, 10), registerMinutes: 90, startTime: "11:27", endTime: "12:50",
+    ok: true, usedSeconds: min(1, 23, 10), registerMinutes: 90, startTime: "11:27", endTime: "12:50", memberNo: 1, segmentStart: "2026-11-24 11:27:00",
   });
 }
 {
@@ -58,7 +58,7 @@ const PHONE = "010-1111-2222";
     seg("2026-11-23 20:00:00", "2026-11-23 23:00:00", min(3, 0)),
   ]}});
   const result = await lookupParking(api, PHONE);
-  assert.deepEqual(result, {ok: true, usedSeconds: min(1, 26), registerMinutes: 100, startTime: "11:30", endTime: "12:56"});
+  assert.deepEqual(result, {ok: true, usedSeconds: min(1, 26), registerMinutes: 100, startTime: "11:30", endTime: "12:56", memberNo: 1, segmentStart: "2026-11-24 11:30:00"});
 }
 {
   const api = fakeApi({1: {phone: PHONE, times: [seg("2026-11-24 09:00:00", null, 0)]}});
@@ -86,7 +86,7 @@ const PHONE = "010-1111-2222";
     3: {phone: "010-1111-2223", times: [seg("2026-11-24 09:00:00", "2026-11-24 12:00:00", min(3, 0))]},
   });
   const result = await lookupParking(api, PHONE);
-  assert.deepEqual(result, {ok: true, usedSeconds: min(1, 20), registerMinutes: 90, startTime: "11:30", endTime: "12:50"});
+  assert.deepEqual(result, {ok: true, usedSeconds: min(1, 20), registerMinutes: 90, startTime: "11:30", endTime: "12:50", memberNo: 2, segmentStart: "2026-11-24 11:30:00"});
 }
 {
   const api = fakeApi({

@@ -10,7 +10,7 @@
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "check:parking": "node --experimental-strip-types src/lib/parking.check.ts && node --experimental-strip-types src/lib/kv.check.ts"
+    "check:parking": "node --experimental-strip-types src/lib/parking.check.ts && node --experimental-strip-types src/lib/kv.check.ts && node --experimental-strip-types src/lib/parking-register.check.ts"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.18",

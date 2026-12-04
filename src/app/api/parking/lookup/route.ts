@@ -26,7 +26,10 @@ export async function POST(request: Request) {
 
   try {
     const result = await lookupParking(pickko, phone);
-    return NextResponse.json(result, {headers: {"cache-control": "no-store"}});
+    const body = result.ok
+      ? {ok: true, usedSeconds: result.usedSeconds, registerMinutes: result.registerMinutes, startTime: result.startTime, endTime: result.endTime}
+      : result;
+    return NextResponse.json(body, {headers: {"cache-control": "no-store"}});
   } catch (error) {
     console.error("[parking] 조회 실패:", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({ok: false, code: "UPSTREAM"}, {status: 502});

@@ -50,6 +50,28 @@ export async function countInWindow(key: string, windowSec: number): Promise<num
   return count;
 }
 
+export async function claimKey(key: string, ttlSec: number): Promise<boolean> {
+  const config = upstashConfig();
+  if (config === null) {
+    const now = Date.now();
+    const current = memory.get(key);
+    if (current !== undefined && current.resetAt > now) return false;
+    memory.set(key, {count: 1, resetAt: now + ttlSec * 1000});
+    return true;
+  }
+  const [result] = await pipeline(config, [["SET", key, "1", "NX", "EX", ttlSec]]);
+  return result === "OK";
+}
+
+export async function releaseKey(key: string): Promise<void> {
+  const config = upstashConfig();
+  if (config === null) {
+    memory.delete(key);
+    return;
+  }
+  await pipeline(config, [["DEL", key]]);
+}
+
 export function kvBackend(): "upstash" | "memory" {
   return upstashConfig() === null ? "memory" : "upstash";
 }
