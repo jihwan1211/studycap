@@ -1,6 +1,7 @@
 import {createHash} from "node:crypto";
 import {NextResponse} from "next/server";
 import {lookupParking, normalizePhone} from "@/lib/parking-lookup.ts";
+import {estimatedExitTime} from "@/lib/parking-time.ts";
 import {pickko} from "@/lib/pickko-client.ts";
 import {allow} from "@/lib/rate-limit.ts";
 
@@ -27,7 +28,11 @@ export async function POST(request: Request) {
   try {
     const result = await lookupParking(pickko, phone);
     const body = result.ok
-      ? {ok: true, usedSeconds: result.usedSeconds, registerMinutes: result.registerMinutes, startTime: result.startTime, endTime: result.endTime}
+      ? {
+        ok: true, usedSeconds: result.usedSeconds, registerMinutes: result.registerMinutes,
+        startTime: result.startTime, endTime: result.endTime,
+        estimatedExitTime: estimatedExitTime(result.segmentStart, result.registerMinutes),
+      }
       : result;
     return NextResponse.json(body, {headers: {"cache-control": "no-store"}});
   } catch (error) {

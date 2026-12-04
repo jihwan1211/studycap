@@ -1,15 +1,15 @@
 import assert from "node:assert/strict";
-import {formatDuration, kstDateString, kstToEpochSec, toRegisterMinutes} from "./parking-time.ts";
+import {estimatedExitTime, formatDuration, kstDateString, kstToEpochSec, toRegisterMinutes} from "./parking-time.ts";
 import {lookupParking, normalizePhone, type MemberView, type PickkoApi, type UsageSegment} from "./parking-lookup.ts";
 
 const min = (h: number, m: number, s = 0) => (h * 60 + m) * 60 + s;
 
 assert.equal(toRegisterMinutes(min(1, 20)), 90);
-assert.equal(toRegisterMinutes(min(1, 23)), 90);
+assert.equal(toRegisterMinutes(min(1, 23)), 100);
 assert.equal(toRegisterMinutes(min(1, 25)), 100);
 assert.equal(toRegisterMinutes(min(1, 26)), 100);
-assert.equal(toRegisterMinutes(min(1, 20, 59)), 90);
-assert.equal(toRegisterMinutes(min(0, 3)), 10);
+assert.equal(toRegisterMinutes(min(1, 20, 1)), 100);
+assert.equal(toRegisterMinutes(min(0, 3)), 20);
 assert.equal(toRegisterMinutes(0), 10);
 assert.equal(toRegisterMinutes(min(2, 55)), 190);
 
@@ -17,6 +17,10 @@ assert.equal(formatDuration(90), "1시간 30분");
 assert.equal(formatDuration(100), "1시간 40분");
 assert.equal(formatDuration(120), "2시간");
 assert.equal(formatDuration(10), "10분");
+
+assert.equal(estimatedExitTime("2026-12-04 11:27:10", 100), "13:07");
+assert.equal(estimatedExitTime("2026-12-04 23:30:00", 90), "2026-12-05 01:00");
+assert.equal(estimatedExitTime("invalid", 90), null);
 
 const NOW = Date.UTC(2026, 10, 24, 4, 0, 0) / 1000;
 assert.equal(kstDateString(NOW), "2026-11-24");
@@ -48,7 +52,7 @@ const PHONE = "010-1111-2222";
 {
   const api = fakeApi({1: {phone: "010-1111-2222", times: [seg("2026-11-24 11:27:00", "2026-11-24 12:50:10", min(1, 23, 10))]}});
   assert.deepEqual(await lookupParking(api, "01011112222"), {
-    ok: true, usedSeconds: min(1, 23, 10), registerMinutes: 90, startTime: "11:27", endTime: "12:50", memberNo: 1, segmentStart: "2026-11-24 11:27:00",
+    ok: true, usedSeconds: min(1, 23, 10), registerMinutes: 100, startTime: "11:27", endTime: "12:50", memberNo: 1, segmentStart: "2026-11-24 11:27:00",
   });
 }
 {

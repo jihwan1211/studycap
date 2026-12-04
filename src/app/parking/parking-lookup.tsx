@@ -3,7 +3,7 @@ import {useState, type FormEvent} from "react";
 import {formatDuration, REQUEST_WINDOW_MINUTES} from "@/lib/parking-time.ts";
 
 type ApiResponse =
-  | {ok: true; usedSeconds: number; registerMinutes: number; startTime: string; endTime: string}
+  | {ok: true; usedSeconds: number; registerMinutes: number; startTime: string; endTime: string; estimatedExitTime: string | null}
   | {ok: false; code: string};
 
 const MESSAGES: Record<string, string> = {
@@ -102,9 +102,13 @@ export default function ParkingLookup() {
     <div aria-live="polite">
       {failure && <p className="pk-error">{failure}</p>}
       {result?.ok && <dl className="pk-result">
-        <div className="pk-row"><dt>오늘 이용 시간</dt><dd>{formatDuration(Math.floor(result.usedSeconds / 60))}</dd></div>
-        <div className="pk-row"><dt>이용 시각</dt><dd>{result.startTime} – {result.endTime}</dd></div>
+        <div className="pk-row"><dt>독서실 이용 시간</dt><dd>{formatDuration(Math.floor(result.usedSeconds / 60))}</dd></div>
+        <div className="pk-row"><dt>입실 – 퇴실</dt><dd>{result.startTime} – {result.endTime}</dd></div>
         <div className="pk-row pk-row-main"><dt>등록 예정 주차 시간</dt><dd>{formatDuration(result.registerMinutes)}</dd></div>
+        {result.estimatedExitTime && <div className="pk-row pk-row-main">
+          <dt>예상 출차 마감<small className="pk-row-hint">독서실 입실 시각 기준</small></dt>
+          <dd>{result.estimatedExitTime}</dd>
+        </div>}
       </dl>}
       {result?.ok && !registered && <form className="pk-form" onSubmit={event => { event.preventDefault(); if (plate.trim()) setConfirming(true); }}>
         <label className="pk-label" htmlFor="plate">차량번호</label>

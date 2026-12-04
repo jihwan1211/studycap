@@ -7,8 +7,7 @@ export function kstToEpochSec(kstDateTime: string): number {
 }
 
 export function toRegisterMinutes(usedSeconds: number): number {
-  const minutes = Math.floor(Math.max(0, usedSeconds) / 60);
-  return Math.floor((minutes + 5) / 10) * 10 + 10;
+  return Math.ceil(Math.max(0, usedSeconds) / (10 * 60)) * 10 + 10;
 }
 
 export function formatDuration(totalMinutes: number): string {
@@ -21,4 +20,13 @@ export function formatDuration(totalMinutes: number): string {
 
 export function kstDateString(epochSec: number): string {
   return new Date((epochSec + KST_OFFSET_SEC) * 1000).toISOString().slice(0, 10);
+}
+
+export function estimatedExitTime(segmentStart: string, registerMinutes: number): string | null {
+  const exit = new Date((kstToEpochSec(segmentStart) + KST_OFFSET_SEC + registerMinutes * 60) * 1000);
+  if (!Number.isFinite(exit.getTime())) return null;
+  const local = exit.toISOString();
+  const time = local.slice(11, 16);
+  const date = local.slice(0, 10);
+  return date === segmentStart.slice(0, 10) ? time : `${date} ${time}`;
 }
