@@ -1,4 +1,4 @@
-import {kstDateString, kstToEpochSec, REQUEST_WINDOW_MINUTES, toRegisterMinutes} from "./parking-time.ts";
+import {businessDateString, kstToEpochSec, REQUEST_WINDOW_MINUTES, toRegisterMinutes} from "./parking-time.ts";
 
 export type MemberSummary = {mbNo: number; mbPhone: string};
 export type UsageSegment = {tmStart: string; tmEnd: string | null; tmTime: number};
@@ -23,11 +23,12 @@ export function normalizePhone(raw: string): string | null {
   return PHONE_PATTERN.test(digits) ? digits : null;
 }
 
-function latestTodaySegment(view: MemberView): UsageSegment | null {
-  const today = kstDateString(view.now);
+function latestBusinessDaySegment(view: MemberView): UsageSegment | null {
+  const businessDate = businessDateString(view.now);
   let latest: UsageSegment | null = null;
   for (const segment of view.times) {
-    if (!segment.tmStart.startsWith(today)) continue;
+    const startedAt = kstToEpochSec(segment.tmStart);
+    if (!Number.isFinite(startedAt) || businessDateString(startedAt) !== businessDate) continue;
     if (latest === null || segment.tmStart > latest.tmStart) latest = segment;
   }
   return latest;
@@ -43,7 +44,7 @@ export async function lookupParking(api: PickkoApi, rawPhone: string): Promise<L
 
   const views = await Promise.all(candidates.map(async member => ({member, view: await api.getMemberView(member.mbNo)})));
   const withUsage = views.flatMap(({member, view}) => {
-    const segment = latestTodaySegment(view);
+    const segment = latestBusinessDaySegment(view);
     return segment === null ? [] : [{segment, now: view.now, memberNo: member.mbNo}];
   });
   if (withUsage.length === 0) return {ok: false, code: "NO_USAGE_TODAY"};

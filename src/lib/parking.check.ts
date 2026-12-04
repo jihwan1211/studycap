@@ -36,18 +36,35 @@ assert.equal(normalizePhone("1234"), null);
 
 const seg = (tmStart: string, tmEnd: string | null, tmTime: number): UsageSegment => ({tmStart, tmEnd, tmTime});
 
-function fakeApi(members: Record<number, {phone: string; times: UsageSegment[]}>): PickkoApi {
+function fakeApi(members: Record<number, {phone: string; times: UsageSegment[]}>, now = NOW): PickkoApi {
   return {
     async searchMembers() {
       return Object.entries(members).map(([no, m]) => ({mbNo: Number(no), mbPhone: m.phone}));
     },
     async getMemberView(mbNo): Promise<MemberView> {
-      return {now: NOW, times: members[mbNo].times};
+      return {now, times: members[mbNo].times};
     },
   };
 }
 
 const PHONE = "010-1111-2222";
+
+{
+  const overnight = {1: {phone: PHONE, times: [seg("2026-11-24 23:30:00", "2026-11-25 00:30:00", min(1, 0))]}};
+  const result = await lookupParking(fakeApi(overnight, kstToEpochSec("2026-11-25 00:35:00")), PHONE);
+  assert.deepEqual(result, {
+    ok: true, usedSeconds: min(1, 0), registerMinutes: 70, startTime: "23:30", endTime: "00:30",
+    memberNo: 1, segmentStart: "2026-11-24 23:30:00",
+  });
+}
+
+{
+  const overnight = {1: {phone: PHONE, times: [seg("2026-11-25 00:05:00", "2026-11-25 01:00:00", min(0, 55))]}};
+  const beforeClosing = fakeApi(overnight, kstToEpochSec("2026-11-25 01:14:59"));
+  assert.equal((await lookupParking(beforeClosing, PHONE)).ok, true);
+  const nextBusinessDay = fakeApi(overnight, kstToEpochSec("2026-11-25 01:15:00"));
+  assert.deepEqual(await lookupParking(nextBusinessDay, PHONE), {ok: false, code: "NO_USAGE_TODAY"});
+}
 
 {
   const api = fakeApi({1: {phone: "010-1111-2222", times: [seg("2026-11-24 11:27:00", "2026-11-24 12:50:10", min(1, 23, 10))]}});

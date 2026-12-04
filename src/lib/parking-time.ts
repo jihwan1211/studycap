@@ -1,4 +1,5 @@
 const KST_OFFSET_SEC = 9 * 3600;
+const BUSINESS_DAY_START_OFFSET_SEC = 75 * 60;
 
 export const REQUEST_WINDOW_MINUTES = 15;
 
@@ -20,6 +21,10 @@ export function formatDuration(totalMinutes: number): string {
 
 export function kstDateString(epochSec: number): string {
   return new Date((epochSec + KST_OFFSET_SEC) * 1000).toISOString().slice(0, 10);
+}
+
+export function businessDateString(epochSec: number): string {
+  return kstDateString(epochSec - BUSINESS_DAY_START_OFFSET_SEC);
 }
 
 export function estimatedExitTime(segmentStart: string, registerMinutes: number): string | null {
