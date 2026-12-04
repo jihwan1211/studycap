@@ -18,8 +18,11 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(-
 header{height:60px;padding:0 max(20px,4.5%);position:fixed;top:0;width:100%;display:flex;align-items:center;justify-content:space-between;z-index:5;background:#ffffffd9;backdrop-filter:saturate(1.8) blur(16px);border-bottom:1px solid transparent}
 .brand{font-size:19px;font-weight:800;letter-spacing:-.04em;color:var(--text)}
 .header-note{font-size:13px;color:var(--text-3);letter-spacing:-.01em}
-.small-button{padding:9px 16px;border:0;border-radius:10px;background:var(--blue);color:#fff;font-size:14px;font-weight:600;letter-spacing:-.01em;transition:background .15s}
-.small-button:hover{background:var(--blue-press)}
+.header-actions{display:flex;align-items:center;gap:14px}
+.header-link{font-size:15px;font-weight:500;letter-spacing:-.01em;color:var(--text);padding:8px 4px}
+.header-link:hover{color:var(--blue)}
+.small-button{padding:9px 14px;border:0;border-radius:12px;background:#07194c0d;color:var(--text-2);font-size:15px;font-weight:500;letter-spacing:-.01em;transition:background .15s}
+.small-button:hover{background:#07194c1a}
 
 .journey{height:360vh}
 .stage{height:100svh;min-height:680px;position:sticky;top:0;overflow:hidden;background:var(--bg-soft)}
@@ -92,7 +95,7 @@ footer>span:last-child{font-size:12px;color:var(--text-3)}
   .scroll-hint{left:50%;bottom:1.5%;transform:translateX(-50%)}
 }
 @media(max-width:760px){
-  header{height:52px;padding:0 16px}.brand{font-size:18px}.header-note{display:none}.small-button{padding:8px 13px;font-size:13px}
+  header{height:52px;padding:0 16px}.brand{font-size:18px}.header-note{display:none}.small-button{padding:8px 12px;font-size:14px}.header-actions{gap:8px}.header-link{font-size:14px}
   .stage{min-height:720px}
   .story{left:6%;top:14%;width:88%}
   .eyebrow{font-size:12px;margin-bottom:10px}.story .eyebrow{font-size:15px}
