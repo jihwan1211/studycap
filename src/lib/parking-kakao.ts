@@ -1,12 +1,19 @@
 import {FREE_PRODUCTS} from "./iparking-products.ts";
 import {iparking} from "./iparking-client.ts";
-import type {ParkingNotice} from "./parking-register.ts";
+import {ParkingNoticeError, type ParkingNotice} from "./parking-register.ts";
+
+function numericCode(value: unknown): number | undefined {
+  if (typeof value === "number" && Number.isSafeInteger(value)) return value;
+  if (typeof value === "string" && /^-?\d{1,12}$/.test(value)) return Number(value);
+}
 
 export async function notifyParking({phone, car, usage}: ParkingNotice): Promise<void> {
   const token = process.env.KAKAO_BOT_TOKEN;
   const botGroupKey = process.env.KAKAO_BOT_GROUP_KEY;
   if (!token && !botGroupKey) return;
-  if (!token || !botGroupKey) throw new Error("카카오톡 알림 설정 누락");
+  if (!token || !botGroupKey) {
+    throw new ParkingNoticeError("missing_secret", {secret: token ? "KAKAO_BOT_GROUP_KEY" : "KAKAO_BOT_TOKEN"});
+  }
 
   const stock = await iparking.getStock(car.inotSeq).catch(() => null);
   const counts = FREE_PRODUCTS.map(({key, minutes}) => ({minutes, count: stock?.[key]}));
@@ -24,13 +31,32 @@ export async function notifyParking({phone, car, usage}: ParkingNotice): Promise
     `등록된 주차 시간: ${usage.registerMinutes}분`,
     `등록 후 잔여 무료 쿠폰: ${remaining}`,
   ].join("\n");
+  const signal = AbortSignal.timeout(5000);
   const response = await fetch("https://kapi.kakao.com/v1/bot/send_message", {
     method: "POST",
     headers: {Authorization: `KakaoAK ${token}`, "Content-Type": "application/json"},
     body: JSON.stringify({botGroupKey, skillResponse: {version: "2.0", template: {outputs: [{simpleText: {text}}]}}}),
-    signal: AbortSignal.timeout(5000),
+    signal,
+  }).catch(() => {
+    throw new ParkingNoticeError(signal.aborted ? "timeout" : "fetch_failed");
   });
-  if (!response.ok) throw new Error("카카오 API 오류");
-  const result = await response.json();
-  if (result?.sendCount !== 1 || result?.errorCount !== 0) throw new Error("카카오 메시지 미전송");
+  const result = await response.json().catch(() => {
+    throw new ParkingNoticeError(signal.aborted ? "timeout" : response.ok ? "invalid_response" : "api_error", {
+      status: response.status,
+    });
+  });
+  if (!response.ok) {
+    throw new ParkingNoticeError("api_error", {
+      status: response.status,
+      kakaoCode: numericCode(result?.code),
+      kakaoDetailCode: numericCode(result?.extras?.code),
+    });
+  }
+  if (result?.sendCount !== 1 || result?.errorCount !== 0) {
+    throw new ParkingNoticeError("delivery_failed", {
+      status: response.status,
+      sendCount: numericCode(result?.sendCount),
+      errorCount: numericCode(result?.errorCount),
+    });
+  }
 }

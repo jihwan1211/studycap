@@ -17,6 +17,15 @@ export type ParkingNotice = {
   usage: Extract<LookupResult, {ok: true}>;
 };
 
+export class ParkingNoticeError extends Error {
+  readonly details: Record<string, string | number | undefined>;
+
+  constructor(message: string, details: Record<string, string | number | undefined> = {}) {
+    super(message);
+    this.details = details;
+  }
+}
+
 export type RegisterDeps = {
   pickko: PickkoApi;
   iparking: IParkingApi;
@@ -101,8 +110,10 @@ export async function registerParking(deps: RegisterDeps, input: {phone: string;
     if (deps.notify) {
       try {
         await deps.notify({phone: input.phone.replace(/\D/g, ""), car, usage: lookup});
-      } catch {
-        console.error("[parking] 등록 완료 후 카카오톡 알림 실패");
+      } catch (error) {
+        console.error("[parking] 등록 완료 후 카카오톡 알림 실패", error instanceof ParkingNoticeError
+          ? {reason: error.message, ...error.details}
+          : {reason: "unexpected_error"});
       }
     }
 
