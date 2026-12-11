@@ -92,9 +92,9 @@ export async function registerParking(deps: RegisterDeps, input: {phone: string;
 
     if ((await deps.iparking.countApplied(car.inotSeq)) > 0) return await fail("ALREADY_DISCOUNTED");
 
-    const plan = decomposeMinutes(lookup.registerMinutes);
     const stock = await deps.iparking.getStock(car.inotSeq);
-    if (plan.some(item => (stock[item.key] ?? 0) < item.count)) return await fail("STOCK_SHORT");
+    const plan = decomposeMinutes(lookup.registerMinutes, stock);
+    if (!plan) return await fail("STOCK_SHORT");
 
     const applied: ProductCount[] = [];
     try {

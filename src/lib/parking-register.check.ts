@@ -82,9 +82,20 @@ const INPUT = {phone: "01011112222", plate: "344구2983"};
   assert.equal(claimed.size, 0);
 }
 {
-  const {deps, calls} = harness({async getStock() { return {AAT60F_1: 10, AAT30F_1: 0}; }});
+  const {deps, calls} = harness({async getStock() { return {AAT60F_1: 0, AAT30F_1: 3}; }});
+  assert.equal((await registerParking(deps, INPUT)).ok, true);
+  assert.deepEqual(calls, ["apply AAT30F_1 x3"]);
+}
+{
+  const {deps, calls} = harness({async getStock() { return {AAT30F_1: 2, AAT10F_1: 3}; }});
+  assert.equal((await registerParking(deps, INPUT)).ok, true);
+  assert.deepEqual(calls, ["apply AAT30F_1 x2", "apply AAT10F_1 x3"]);
+}
+{
+  const {deps, calls, claimed} = harness({async getStock() { return {AAT60F_1: 1, AAT10F_1: 2}; }});
   assert.deepEqual(await registerParking(deps, INPUT), {ok: false, code: "STOCK_SHORT"});
   assert.deepEqual(calls, []);
+  assert.equal(claimed.size, 0);
 }
 {
   const {deps, calls, claimed} = harness({async apply(_car, productKey) { calls2.push(productKey); if (productKey === "AAT30F_1") throw new Error("fail"); }, async cancel(_car, productKey) { calls2.push(`cancel ${productKey}`); }});
