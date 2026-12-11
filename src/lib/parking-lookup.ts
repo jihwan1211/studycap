@@ -2,7 +2,7 @@ import {businessDateString, kstToEpochSec, REQUEST_WINDOW_MINUTES, toRegisterMin
 
 export type MemberSummary = {mbNo: number; mbPhone: string};
 export type UsageSegment = {tmStart: string; tmEnd: string | null; tmTime: number};
-export type MemberView = {now: number; times: UsageSegment[]};
+export type MemberView = {now: number; times: UsageSegment[]; seat?: string};
 
 export interface PickkoApi {
   searchMembers(phoneDigits: string): Promise<MemberSummary[]>;
@@ -12,7 +12,7 @@ export interface PickkoApi {
 export type LookupFailureCode = "INVALID_PHONE" | "NOT_FOUND" | "MULTIPLE" | "NO_USAGE_TODAY" | "IN_USE" | "TOO_LATE";
 
 export type LookupResult =
-  | {ok: true; usedSeconds: number; registerMinutes: number; startTime: string; endTime: string; memberNo: number; segmentStart: string}
+  | {ok: true; usedSeconds: number; registerMinutes: number; startTime: string; endTime: string; memberNo: number; segmentStart: string; seat?: string}
   | {ok: false; code: LookupFailureCode};
 
 const MAX_EXACT_MATCHES = 5;
@@ -45,12 +45,12 @@ export async function lookupParking(api: PickkoApi, rawPhone: string): Promise<L
   const views = await Promise.all(candidates.map(async member => ({member, view: await api.getMemberView(member.mbNo)})));
   const withUsage = views.flatMap(({member, view}) => {
     const segment = latestBusinessDaySegment(view);
-    return segment === null ? [] : [{segment, now: view.now, memberNo: member.mbNo}];
+    return segment === null ? [] : [{segment, seat: view.seat, now: view.now, memberNo: member.mbNo}];
   });
   if (withUsage.length === 0) return {ok: false, code: "NO_USAGE_TODAY"};
   if (withUsage.length > 1) return {ok: false, code: "MULTIPLE"};
 
-  const {segment, now, memberNo} = withUsage[0];
+  const {segment, seat, now, memberNo} = withUsage[0];
   if (!segment.tmEnd) return {ok: false, code: "IN_USE"};
   if (now - kstToEpochSec(segment.tmEnd) > REQUEST_WINDOW_MINUTES * 60) return {ok: false, code: "TOO_LATE"};
   return {
@@ -61,5 +61,6 @@ export async function lookupParking(api: PickkoApi, rawPhone: string): Promise<L
     endTime: segment.tmEnd.slice(11, 16),
     memberNo,
     segmentStart: segment.tmStart,
+    ...(seat && {seat}),
   };
 }

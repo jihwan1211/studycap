@@ -1,4 +1,4 @@
-import {lookupParking, type LookupFailureCode, type PickkoApi} from "./parking-lookup.ts";
+import {lookupParking, type LookupResult, type LookupFailureCode, type PickkoApi} from "./parking-lookup.ts";
 import {decomposeMinutes, type ProductCount} from "./iparking-products.ts";
 
 export type CarMatch = {inotSeq: number; carNumber: string};
@@ -11,9 +11,16 @@ export interface IParkingApi {
   cancel(car: CarMatch, productKey: string, count: number): Promise<void>;
 }
 
+export type ParkingNotice = {
+  phone: string;
+  car: CarMatch;
+  usage: Extract<LookupResult, {ok: true}>;
+};
+
 export type RegisterDeps = {
   pickko: PickkoApi;
   iparking: IParkingApi;
+  notify?(notice: ParkingNotice): Promise<void>;
   claim(key: string, ttlSec: number): Promise<boolean>;
   release(key: string): Promise<void>;
 };
@@ -89,6 +96,14 @@ export async function registerParking(deps: RegisterDeps, input: {phone: string;
     } catch {
       if (await rollback(deps.iparking, car, applied)) return await fail("APPLY_FAILED");
       return {ok: false, code: "ROLLBACK_FAILED"};
+    }
+
+    if (deps.notify) {
+      try {
+        await deps.notify({phone: input.phone.replace(/\D/g, ""), car, usage: lookup});
+      } catch {
+        console.error("[parking] 등록 완료 후 카카오톡 알림 실패");
+      }
     }
 
     return {ok: true, carNumber: car.carNumber, registerMinutes: lookup.registerMinutes, startTime: lookup.startTime, endTime: lookup.endTime};

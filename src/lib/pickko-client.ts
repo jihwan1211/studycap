@@ -104,6 +104,8 @@ export const pickko: PickkoApi = {
       if (typeof row.tmStart !== "string" || typeof row.tmTime !== "number") throw new PickkoError("응답 형식이 다릅니다: times 필드");
       return {tmStart: row.tmStart, tmEnd: typeof row.tmEnd === "string" && row.tmEnd !== "" ? row.tmEnd : null, tmTime: row.tmTime};
     });
-    return {now: data.now, times};
+    const member = data.member;
+    const seat = member && typeof member === "object" && "stIdx" in member ? member.stIdx : undefined;
+    return {now: data.now, times, ...(typeof seat === "string" && seat.trim().length > 0 && {seat})};
   },
 };

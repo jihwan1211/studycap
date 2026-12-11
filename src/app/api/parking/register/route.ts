@@ -3,6 +3,7 @@ import {NextResponse} from "next/server";
 import {iparking} from "@/lib/iparking-client.ts";
 import {claimKey, releaseKey} from "@/lib/kv.ts";
 import {normalizePhone} from "@/lib/parking-lookup.ts";
+import {notifyParking} from "@/lib/parking-kakao.ts";
 import {registerParking} from "@/lib/parking-register.ts";
 import {pickko} from "@/lib/pickko-client.ts";
 import {allow} from "@/lib/rate-limit.ts";
@@ -27,7 +28,7 @@ export async function POST(request: Request) {
   if (!withinIpLimit || !withinPhoneLimit) return NextResponse.json({ok: false, code: "TOO_MANY"}, {status: 429});
 
   try {
-    const result = await registerParking({pickko, iparking, claim: claimKey, release: releaseKey}, {phone: input.phone, plate: input.plate});
+    const result = await registerParking({pickko, iparking, notify: notifyParking, claim: claimKey, release: releaseKey}, {phone: input.phone, plate: input.plate});
     return NextResponse.json(result, {headers: {"cache-control": "no-store"}});
   } catch (error) {
     console.error("[parking] 등록 실패:", error instanceof Error ? error.message : "unknown");
