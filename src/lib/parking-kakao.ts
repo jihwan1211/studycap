@@ -7,6 +7,12 @@ function numericCode(value: unknown): number | undefined {
   if (typeof value === "string" && /^-?\d{1,12}$/.test(value)) return Number(value);
 }
 
+function formatDuration(seconds: number): string {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor(seconds / 60) % 60;
+  return [hours, minutes, seconds % 60].map(value => String(value).padStart(2, "0")).join(":");
+}
+
 export async function notifyParking({phone, car, usage}: ParkingNotice): Promise<void> {
   const token = process.env.KAKAO_BOT_TOKEN;
   const botGroupKey = process.env.KAKAO_BOT_GROUP_KEY;
@@ -19,16 +25,15 @@ export async function notifyParking({phone, car, usage}: ParkingNotice): Promise
   const counts = FREE_PRODUCTS.map(({key, minutes}) => ({minutes, count: stock?.[key]}));
   const valid = stock && counts.every(({count}) => Number.isSafeInteger(count) && Number(count) >= 0);
   const remaining = valid
-    ? counts.map(({minutes, count}) => `${minutes}분권 ${count}장`).join(" · ") +
-      ` (총 ${counts.reduce((sum, {minutes, count}) => sum + minutes * Number(count), 0)}분)`
+    ? counts.map(({minutes, count}) => `${minutes}분권 ${count}장`).join(" · ")
     : "조회 불가";
   const text = [
     "주차 등록 완료",
     `회원 전화번호: ${phone}`,
     `이용 좌석: ${usage.seat || "확인 불가"}`,
     `차량 번호: ${car.carNumber}`,
-    `독서실 이용: ${usage.startTime}~${usage.endTime} (${Math.floor(usage.usedSeconds / 60)}분 ${usage.usedSeconds % 60}초)`,
-    `등록된 주차 시간: ${usage.registerMinutes}분`,
+    `독서실 이용: ${usage.startTime}~${usage.endTime} (${formatDuration(usage.usedSeconds)})`,
+    `등록된 주차 시간: ${formatDuration(usage.registerMinutes * 60)}`,
     `등록 후 잔여 무료 쿠폰: ${remaining}`,
   ].join("\n");
   const signal = AbortSignal.timeout(5000);
