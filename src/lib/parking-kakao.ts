@@ -14,12 +14,7 @@ function formatDuration(seconds: number): string {
 }
 
 export async function notifyParking({phone, car, usage}: ParkingNotice): Promise<void> {
-  const token = process.env.KAKAO_BOT_TOKEN;
-  const botGroupKey = process.env.KAKAO_BOT_GROUP_KEY;
-  if (!token && !botGroupKey) return;
-  if (!token || !botGroupKey) {
-    throw new ParkingNoticeError("missing_secret", {secret: token ? "KAKAO_BOT_GROUP_KEY" : "KAKAO_BOT_TOKEN"});
-  }
+  if (!process.env.KAKAO_BOT_TOKEN && !process.env.KAKAO_BOT_GROUP_KEY) return;
 
   const stock = await iparking.getStock(car.inotSeq).catch(() => null);
   const counts = FREE_PRODUCTS.map(({key, minutes}) => ({minutes, count: stock?.[key]}));
@@ -36,6 +31,16 @@ export async function notifyParking({phone, car, usage}: ParkingNotice): Promise
     `등록된 주차 시간: ${formatDuration(usage.registerMinutes * 60)}`,
     `등록 후 잔여 무료 쿠폰: ${remaining}`,
   ].join("\n");
+  await sendKakaoText(text);
+}
+
+export async function sendKakaoText(text: string): Promise<void> {
+  const token = process.env.KAKAO_BOT_TOKEN;
+  const botGroupKey = process.env.KAKAO_BOT_GROUP_KEY;
+  if (!token && !botGroupKey) return;
+  if (!token || !botGroupKey) {
+    throw new ParkingNoticeError("missing_secret", {secret: token ? "KAKAO_BOT_GROUP_KEY" : "KAKAO_BOT_TOKEN"});
+  }
   const signal = AbortSignal.timeout(5000);
   const response = await fetch("https://kapi.kakao.com/v1/bot/send_message", {
     method: "POST",

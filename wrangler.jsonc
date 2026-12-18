@@ -1,7 +1,7 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "studycap",
-  "main": ".open-next/worker.js",
+  "main": "worker.ts",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   "assets": {
@@ -9,5 +9,6 @@
     "binding": "ASSETS"
   },
   "placement": {"region": "aws:ap-northeast-2"},
+  "triggers": {"crons": ["*/10 * * * *"]},
   "observability": {"enabled": true}
 }

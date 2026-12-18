@@ -1,5 +1,6 @@
 const KST_OFFSET_SEC = 9 * 3600;
-const BUSINESS_DAY_START_OFFSET_SEC = 75 * 60;
+const BUSINESS_DAY_START_OFFSET_SEC = 90 * 60;
+const OPEN_MINUTE_OF_DAY = 8 * 60;
 
 export const REQUEST_WINDOW_MINUTES = 15;
 
@@ -25,6 +26,11 @@ export function kstDateString(epochSec: number): string {
 
 export function businessDateString(epochSec: number): string {
   return kstDateString(epochSec - BUSINESS_DAY_START_OFFSET_SEC);
+}
+
+export function isServiceOpen(epochSec: number): boolean {
+  const minuteOfDay = Math.floor(((epochSec + KST_OFFSET_SEC) % 86400) / 60);
+  return minuteOfDay >= OPEN_MINUTE_OF_DAY || minuteOfDay < BUSINESS_DAY_START_OFFSET_SEC / 60;
 }
 
 export function estimatedExitTime(segmentStart: string, registerMinutes: number): string | null {

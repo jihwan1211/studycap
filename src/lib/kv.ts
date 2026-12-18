@@ -4,6 +4,7 @@ type MemoryCounter = {count: number; resetAt: number};
 const UPSTASH_TIMEOUT_MS = 5_000;
 const MEMORY_MAX_KEYS = 5_000;
 const memory = new Map<string, MemoryCounter>();
+const memoryValues = new Map<string, {value: string; expiresAt: number}>();
 
 function upstashConfig(): {url: string; token: string} | null {
   const url = process.env.UPSTASH_REDIS_REST_URL;
@@ -67,6 +68,34 @@ export async function releaseKey(key: string): Promise<void> {
   const config = upstashConfig();
   if (config === null) {
     memory.delete(key);
+    return;
+  }
+  await pipeline(config, [["DEL", key]]);
+}
+
+export async function getValue(key: string): Promise<string | null> {
+  const config = upstashConfig();
+  if (config === null) {
+    const entry = memoryValues.get(key);
+    return entry !== undefined && entry.expiresAt > Date.now() ? entry.value : null;
+  }
+  const [result] = await pipeline(config, [["GET", key]]);
+  return typeof result === "string" ? result : null;
+}
+
+export async function setValue(key: string, value: string, ttlSec: number): Promise<void> {
+  const config = upstashConfig();
+  if (config === null) {
+    memoryValues.set(key, {value, expiresAt: Date.now() + ttlSec * 1000});
+    return;
+  }
+  await pipeline(config, [["SET", key, value, "EX", ttlSec]]);
+}
+
+export async function deleteValue(key: string): Promise<void> {
+  const config = upstashConfig();
+  if (config === null) {
+    memoryValues.delete(key);
     return;
   }
   await pipeline(config, [["DEL", key]]);

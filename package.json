@@ -7,10 +7,11 @@
     "build": "next build",
     "start": "next start --hostname 127.0.0.1",
     "typecheck": "tsc --noEmit",
+    "pickko:auth": "node --experimental-strip-types --env-file=.env.local scripts/pickko-auth.ts",
     "cf:build": "opennextjs-cloudflare build",
     "cf:preview": "opennextjs-cloudflare build && opennextjs-cloudflare preview",
     "cf:deploy": "opennextjs-cloudflare build && opennextjs-cloudflare deploy",
-    "check:parking": "node --experimental-strip-types src/lib/parking.check.ts && node --experimental-strip-types src/lib/kv.check.ts && node --experimental-strip-types src/lib/parking-register.check.ts"
+    "check:parking": "node --experimental-strip-types src/lib/parking.check.ts && node --experimental-strip-types src/lib/kv.check.ts && node --experimental-strip-types src/lib/parking-register.check.ts && node --experimental-strip-types src/lib/pickko-session.check.ts && node --experimental-strip-types src/lib/pickko-renew.check.ts"
   },
   "dependencies": {
     "@opennextjs/cloudflare": "^1.20.18",

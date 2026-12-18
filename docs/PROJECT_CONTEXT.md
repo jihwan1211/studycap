@@ -32,7 +32,7 @@ npm run cf:deploy      # 빌드 + Cloudflare 배포 (수동)
 ## 4. 배포 방식
 
 - **자동 배포 없음.** GitHub 푸시와 배포는 별개이며, `npm run cf:deploy`로 직접 배포한다(wrangler 로그인 필요).
-- Cloudflare에 넣어야 하는 환경변수(비밀 값은 Secret 타입): `PICKKO_ID`, `PICKKO_PW`, `IPARKING_ID`, `IPARKING_PW`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`.
+- Cloudflare에 넣어야 하는 환경변수(비밀 값은 Secret 타입): `PICKKO_ID`, `PICKKO_PW`(갱신 화면용), `CRON_SECRET`(세션 점검 크론 인증), 선택 `SITE_URL`(갱신 링크 주소), 카카오 알림용 `KAKAO_BOT_TOKEN`/`KAKAO_BOT_GROUP_KEY`, `IPARKING_ID`, `IPARKING_PW`, `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN`.
 - 선택 변수: `PICKKO_BASE_URL`(기본 https://www.pickkoadmin.com), `IPARKING_BASE_URL`(기본 https://imembers.iparking.co.kr), `IPARKING_STOR_SEQ`/`IPARKING_PARK_SEQ`(자동 조회 대신 직접 지정), `IPARKING_BODY_KEY`(암호화 키 자동 추출이 막혔을 때, 32바이트 키의 base64).
 - Upstash는 **읽기 전용 토큰이 아닌 일반 REST 토큰**을 써야 한다(읽기 전용이면 `NOPERM ... 'incr'`).
 - **미검증**: Cloudflare Workers에서 이 앱의 실제 동작, Pickko/iParking이 Cloudflare 출구 IP를 막는지 여부. 배포 후 `/parking` 조회부터 확인한다.
@@ -41,7 +41,7 @@ npm run cf:deploy      # 빌드 + Cloudflare 배포 (수동)
 
 계정은 모두 **자동화 전용 계정**(직원 계정과 분리)을 쓴다.
 
-1. **시간 계산**: 주차 조회와 등록은 한국시간 01:15부터 다음 날 01:15 직전까지를 한 영업일로 보고, 그 사이에 입실한 기록(`times`) 중 **가장 최근 구간 하나**만 사용. 이용 시간을 초 단위로 받아 10분 단위로 올림하고 10분을 더한다. 예: 1시간 20분→90분, 1시간 20분 1초→100분, 1시간 23분→100분, 3분→20분.
+1. **시간 계산**: 주차 조회와 등록은 한국시간 01:30부터 다음 날 01:30 직전까지를 한 영업일로 보고, 그 사이에 입실한 기록(`times`) 중 **가장 최근 구간 하나**만 사용. 이용 시간을 초 단위로 받아 10분 단위로 올림하고 10분을 더한다. 예: 1시간 20분→90분, 1시간 20분 1초→100분, 1시간 23분→100분, 3분→20분.
 2. **거절 조건**: 입실 중/외출 중(`tmEnd`가 null) → `IN_USE`. 퇴실 후 **15분 초과** → `TOO_LATE`(관리자 문의 안내). 현재 영업일 기록 없음 → `NO_USAGE_TODAY`. 회원 없음/여러 명 → `NOT_FOUND`/`MULTIPLE`.
 3. **무료 상품만 사용**: `AAT60F_1`(60분), `AAT30F_1`(30분), `AAT10F_1`(10분)을 탐욕 분해로 조합. 유료 상품(`AAT60P_1`, `AAT30P_1`)은 코드(`apply`/`cancel`)에서 허용목록으로 차단한다. 한 번에 등록하는 최대 시간 제한은 두지 않는다.
 4. **차량**: 전체 번호를 입력받고 뒤 4자리로 검색한 뒤 **전체 번호 정확 일치**만 인정. 0건 `CAR_NOT_FOUND`, 2건 이상 `CAR_MULTIPLE`. iParking 차량 목록에서 `TF === "T"`인 차량만 할인 대상(웹앱 동작과 동일).
@@ -55,8 +55,10 @@ npm run cf:deploy      # 빌드 + Cloudflare 배포 (수동)
 ## 6. 외부 시스템 연동 메모
 
 ### Pickko (독서실 관리자, https://www.pickkoadmin.com) — `src/lib/pickko-client.ts`
-- 폼 로그인(`mn_id`, `mn_pw`, `redirect: "manual"`) 후 쿠키 세션. JSON API로 회원 검색(`searchMembers`), 회원 상세(`getMemberView`: 서버 `now`와 `times[]` 구간 `tmStart/tmEnd/tmTime`).
-- 쿠키 캐시, 로그인 중복 호출 합치기, 실패 후 60초 쿨다운, **로그인 거부 시 영구 중단 플래그**(잠금 방지), 비정상 응답 시 1회 재로그인. 로그는 라우트의 숫자 id를 가려서 남긴다.
+- **휴대폰 SMS 인증(MFA)이 필수**다. 아이디·비밀번호 로그인은 `result:true`를 주지만 `pk_mfa_pending` 쿠키만 발급하고(`step=mfa`), 6자리 인증번호(5분 유효)를 `POST /api/v2/login/mfa/verify`로 보내야 `pickko_session` 쿠키(Max-Age 8시간, 사용해도 연장되지 않음)가 생긴다. **서버는 로그인하지 않는다**(문자 폭주 방지).
+- 세션 갱신은 **알림 링크의 웹 화면 `/renew?t=토큰`**에서 한다. 토큰은 알림이 갈 때만 발급되어 Redis(`pickko:renew-token`)에 2시간 보관되고, 없거나 틀리면 404이며, 갱신에 성공하면 폐기된다. 관리자별로 휴대폰 번호가 달라 화면에서 **계정(이름)을 고른다**. 계정 목록은 환경변수 `PICKKO_ACCOUNTS`(한 줄 JSON `[{"label","id","pw"}]`, 없으면 `PICKKO_ID`/`PICKKO_PW` 한 계정)이고 화면에는 이름만 보인다. 이름 버튼을 누를 때만 서버가 그 계정으로 Pickko에 로그인(Cloudflare에 필요)하고, 6자리를 입력하면 `pickko_session`을 Redis(`pickko:session`)에 저장한다. 문자 요청 1분 쿨다운, 로그인 실패 10분 잠금, 요청·확인 횟수 제한이 있다. 예비로 로컬 `npm run pickko:auth`도 같은 로직(`pickko-renew.ts`)을 쓴다. 갱신은 하루 3회 정도(예: 08:00, 16:00, 18:00 전후).
+- 영업시간은 08:00~익일 01:30(`isServiceOpen`). 영업 외에는 Pickko를 호출하지 않고 `CLOSED`로 안내한다. 영업시간에 세션이 없거나 401이면 `NO_SESSION`(503)으로 안내하고 카카오로 알린다(1시간 중복 방지).
+- Cloudflare 크론(10분마다, `worker.ts`의 `scheduled` → `POST /api/internal/pickko-check`)이 만료 30분 전 알림과 세션 없음 알림을 보낸다. `wrangler.jsonc`의 `main`은 `worker.ts`(OpenNext 워커를 감싼 래퍼)다.
 - 로그인 실패는 5회 연속이면 10분 잠긴다. `.env.local` 값에 따옴표/`#`/`$`가 섞이지 않았는지 주의.
 
 ### iParking iMEMBERS (https://imembers.iparking.co.kr) — `src/lib/iparking-*.ts`

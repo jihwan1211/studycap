@@ -2,7 +2,7 @@ import {createHash} from "node:crypto";
 import {NextResponse} from "next/server";
 import {lookupParking, normalizePhone} from "@/lib/parking-lookup.ts";
 import {estimatedExitTime} from "@/lib/parking-time.ts";
-import {pickko} from "@/lib/pickko-client.ts";
+import {pickko, PickkoSessionError} from "@/lib/pickko-client.ts";
 import {allow} from "@/lib/rate-limit.ts";
 
 export const dynamic = "force-dynamic";
@@ -36,6 +36,9 @@ export async function POST(request: Request) {
       : result;
     return NextResponse.json(body, {headers: {"cache-control": "no-store"}});
   } catch (error) {
+    if (error instanceof PickkoSessionError) {
+      return NextResponse.json({ok: false, code: error.reason}, {status: 503, headers: {"cache-control": "no-store"}});
+    }
     console.error("[parking] 조회 실패:", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({ok: false, code: "UPSTREAM"}, {status: 502});
   }

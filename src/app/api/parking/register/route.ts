@@ -5,7 +5,7 @@ import {claimKey, releaseKey} from "@/lib/kv.ts";
 import {normalizePhone} from "@/lib/parking-lookup.ts";
 import {notifyParking} from "@/lib/parking-kakao.ts";
 import {registerParking} from "@/lib/parking-register.ts";
-import {pickko} from "@/lib/pickko-client.ts";
+import {pickko, PickkoSessionError} from "@/lib/pickko-client.ts";
 import {allow} from "@/lib/rate-limit.ts";
 
 export const dynamic = "force-dynamic";
@@ -31,6 +31,9 @@ export async function POST(request: Request) {
     const result = await registerParking({pickko, iparking, notify: notifyParking, claim: claimKey, release: releaseKey}, {phone: input.phone, plate: input.plate});
     return NextResponse.json(result, {headers: {"cache-control": "no-store"}});
   } catch (error) {
+    if (error instanceof PickkoSessionError) {
+      return NextResponse.json({ok: false, code: error.reason}, {status: 503, headers: {"cache-control": "no-store"}});
+    }
     console.error("[parking] 등록 실패:", error instanceof Error ? error.message : "unknown");
     return NextResponse.json({ok: false, code: "UPSTREAM"}, {status: 502});
   }
