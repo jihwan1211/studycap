@@ -14,7 +14,7 @@ export async function POST(request: Request) {
 
   try {
     const result = await requestCode(typeof input.account === "number" ? input.account : -1);
-    return NextResponse.json({ok: true, state: result.state}, {headers: {"cache-control": "no-store"}});
+    return NextResponse.json({ok: true, state: result.state, expiresAt: result.state === "SESSION_SAVED" ? result.expiresAt : undefined}, {headers: {"cache-control": "no-store"}});
   } catch (error) {
     if (error instanceof RenewError) {
       console.error("[renew] 인증 요청 실패:", error.code);

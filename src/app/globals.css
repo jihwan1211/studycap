@@ -140,6 +140,24 @@ footer>span:last-child{font-size:12px;color:var(--text-3)}
 .pk-row-main dt{color:var(--text-2);font-weight:600}
 .pk-row-main dd{font-size:22px;color:var(--blue);text-align:right}
 .pk-row-hint{display:block;margin-top:4px;color:var(--text-3);font-size:12px;font-weight:500}
+.pk-notice .pk-inline{display:inline;margin:0}
+.pk-accounts{display:flex;flex-direction:column;gap:10px}
+.pk-account{display:flex;align-items:center;justify-content:space-between;gap:12px;height:64px;padding:0 20px;border:1px solid var(--line);border-radius:16px;background:#fff;color:var(--text);font-size:17px;font-weight:700;letter-spacing:-.02em;text-align:left;transition:border-color .15s,background .15s,opacity .15s}
+.pk-account span{flex:none;font-size:14px;font-weight:600;color:var(--blue)}
+.pk-account:hover:not(:disabled){border-color:var(--blue);background:var(--blue-soft)}
+.pk-account:disabled{cursor:default}
+.pk-account:disabled:not([aria-busy="true"]){opacity:.45}
+.pk-account[aria-busy="true"]{border-color:var(--blue);background:var(--blue-soft)}
+.pk-account[aria-busy="true"] span{color:var(--text-2)}
+.pk-link{align-self:center;margin-top:6px;padding:8px;border:0;background:none;color:var(--text-3);font-size:14px;font-weight:500;text-decoration:underline;text-underline-offset:3px}
+.pk-link:hover{color:var(--text-2)}
+.pk-done{margin-top:8px;padding:36px 24px 28px;border-radius:20px;background:#fff;box-shadow:0 2px 12px #00000010;text-align:center}
+.pk-done-icon{display:flex;align-items:center;justify-content:center;width:64px;height:64px;margin:0 auto 20px;border-radius:50%;background:var(--blue-soft);color:var(--blue)}
+.pk-done-title{margin:0 0 8px;font-size:22px;font-weight:700;letter-spacing:-.03em}
+.pk-done-desc{margin:0 0 24px;font-size:15px;line-height:1.6;color:var(--text-2)}
+.pk-done-desc strong{color:var(--blue);font-weight:700}
+.pk-secondary{display:flex;align-items:center;justify-content:center;height:54px;border-radius:14px;background:var(--fill);color:var(--text-2);font-size:16px;font-weight:700;transition:background .15s}
+.pk-secondary:hover{background:#e5e8eb}
 .pk-note{margin:20px 0 0;font-size:12px;color:var(--text-3);text-align:center}
 .pk-notice{margin:0 0 20px;padding:14px 16px;border-radius:14px;background:var(--blue-soft);color:var(--text-2);font-size:14px;line-height:1.6;letter-spacing:-.01em}
 .pk-notice strong{display:block;margin-bottom:2px;color:var(--blue);font-weight:700}

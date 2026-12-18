@@ -13,8 +13,8 @@ export async function POST(request: Request) {
   if (!(await allow("renew-verify", 6, WINDOW_MS))) return NextResponse.json({ok: false, code: "TOO_MANY"}, {status: 429});
 
   try {
-    await submitCode(typeof input.code === "string" ? input.code.trim() : "");
-    return NextResponse.json({ok: true}, {headers: {"cache-control": "no-store"}});
+    const {expiresAt} = await submitCode(typeof input.code === "string" ? input.code.trim() : "");
+    return NextResponse.json({ok: true, expiresAt}, {headers: {"cache-control": "no-store"}});
   } catch (error) {
     if (error instanceof RenewError) {
       console.error("[renew] 인증 확인 실패:", error.code);
